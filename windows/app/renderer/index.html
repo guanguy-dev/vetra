@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
+<title>Vetra</title>
+<style>
+  :root { --bg:#08080A; --fg:#F2F2F5; --dim:#7B7B85; --hair:rgba(255,255,255,.10); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body {
+    background:var(--bg); color:var(--fg); overflow:hidden; user-select:none;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #bg { position:fixed; inset:0; z-index:0; overflow:hidden; background:#08080A; }
+  #bg::before, #bg::after {
+    content:''; position:absolute; width:78vmax; height:78vmax; border-radius:50%;
+    filter:blur(58px); opacity:.72;
+  }
+  #bg::before {
+    left:-18vmax; top:-24vmax;
+    background:radial-gradient(circle, rgba(78,96,148,.34), rgba(78,96,148,0) 62%);
+    animation:drift1 26s ease-in-out infinite alternate;
+  }
+  #bg::after {
+    right:-22vmax; bottom:-28vmax;
+    background:radial-gradient(circle, rgba(126,88,150,.26), rgba(126,88,150,0) 62%);
+    animation:drift2 32s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { from { transform:translate3d(0,0,0) } to { transform:translate3d(6vmax,4vmax,0) } }
+  @keyframes drift2 { from { transform:translate3d(0,0,0) } to { transform:translate3d(-7vmax,-5vmax,0) } }
+
+  .hide { display:none !important; }
+
+  /* ───── 首页：只有一个搜索框 ───── */
+  #home {
+    position:fixed; inset:0; z-index:2;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px;
+  }
+  .brand { font-size:14px; letter-spacing:.7em; color:#34343C; padding-left:.7em; }
+  #q {
+    width:min(600px, 74vw); height:56px; border-radius:28px; text-align:center;
+    background:rgba(255,255,255,.055); border:1px solid var(--hair); color:var(--fg);
+    font-size:15px; outline:none; letter-spacing:.01em;
+    backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px);
+    transition:background .18s, border-color .18s, transform .18s;
+  }
+  #q::placeholder { color:#5D5D67; }
+  #q:focus { background:rgba(255,255,255,.085); border-color:rgba(255,255,255,.22); transform:translateY(-1px); }
+  #homeMenu {
+    position:fixed; right:10px; bottom:8px; width:40px; height:40px; border:0; border-radius:20px;
+    background:transparent; color:#2F2F36; font-size:16px; cursor:pointer;
+  }
+  #homeMenu:hover { color:#5B5B66; }
+
+  /* ───── 网页视图 ───── */
+  #viewer { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; background:#08080A; }
+  #top {
+    height:50px; display:flex; align-items:center; gap:8px; padding:0 10px; flex:0 0 auto;
+    background:rgba(11,11,15,.94); border-bottom:1px solid rgba(255,255,255,.055);
+  }
+  .icon {
+    width:34px; height:34px; border:0; border-radius:17px; background:transparent;
+    color:var(--fg); font-size:20px; line-height:1; cursor:pointer; flex:0 0 auto;
+  }
+  .icon:hover { background:rgba(255,255,255,.08); }
+  #addr {
+    flex:1 1 auto; height:34px; border-radius:17px; padding:0 14px; font-size:12px;
+    background:rgba(255,255,255,.06); border:1px solid var(--hair); color:#B9B9C4; outline:none;
+  }
+  #addr:focus { color:var(--fg); background:rgba(255,255,255,.09); }
+  #prog { height:2px; width:0; background:#8E8E9E; transition:width .2s; flex:0 0 auto; }
+  #wv { flex:1 1 auto; border:0; background:#08080A; }
+  #err {
+    position:absolute; inset:50px 0 0 0; display:flex; flex-direction:column; gap:14px;
+    align-items:center; justify-content:center; background:#08080A; color:var(--dim); font-size:13px;
+  }
+  #err button {
+    height:34px; padding:0 18px; border-radius:17px; border:1px solid var(--hair);
+    background:rgba(255,255,255,.07); color:var(--fg); font-size:12px; cursor:pointer;
+  }
+
+  /* ───── 玻璃面板 ───── */
+  #panel { position:fixed; inset:0; z-index:9; display:flex; align-items:flex-end; justify-content:center; padding:14px; }
+  .card {
+    position:relative; width:min(580px, 100%); max-height:84vh; border-radius:26px; overflow:hidden;
+    border:1px solid rgba(255,255,255,.11);
+    box-shadow:0 30px 90px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.04) inset;
+    --blur:18px; --tint:.5;
+    transform:translateY(10px); transition:transform .18s ease, opacity .18s ease;
+  }
+  .card.in { transform:translateY(0); }
+  #shot {
+    position:absolute; inset:-60px; width:calc(100% + 120px); height:calc(100% + 120px);
+    object-fit:cover; filter:blur(var(--blur)); transform:scale(1.06);
+  }
+  .tint { position:absolute; inset:0; background:rgba(10,10,15,var(--tint)); }
+  .sheen {
+    position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 38%, rgba(255,255,255,0) 58%, rgba(255,255,255,.05));
+  }
+  .body { position:relative; padding:16px 18px 18px; max-height:84vh; overflow:auto; }
+  .body::-webkit-scrollbar { width:6px; }
+  .body::-webkit-scrollbar-thumb { background:rgba(255,255,255,.14); border-radius:3px; }
+  .head { display:flex; align-items:center; justify-content:space-between; }
+  .tag { font-size:10px; letter-spacing:.34em; color:var(--dim); }
+  .rowlabel { margin-top:6px; font-size:11px; color:var(--dim); }
+  .rowlabel b { color:#C9C9D2; font-weight:500; }
+
+  input[type=range] {
+    -webkit-appearance:none; width:100%; height:22px; background:transparent; margin-top:2px; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track { height:2px; background:rgba(255,255,255,.16); border-radius:1px; }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:13px; height:13px; margin-top:-5.5px; border-radius:50%;
+    background:#F2F2F5; box-shadow:0 0 0 4px rgba(255,255,255,.10);
+  }
+  .grid { display:flex; gap:8px; margin-top:10px; }
+  .grid > button {
+    flex:1 1 0; height:38px; border-radius:13px; border:1px solid var(--hair);
+    background:rgba(255,255,255,.06); color:var(--fg); font-size:12px; cursor:pointer;
+  }
+  .grid > button:hover { background:rgba(255,255,255,.11); }
+  .switches { display:flex; gap:22px; margin-top:12px; font-size:12px; color:#D8D8E0; }
+  .switches label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+  .switches input { accent-color:#9A9AA8; width:15px; height:15px; }
+
+  #list { margin-top:10px; background:rgba(255,255,255,.045); border-radius:14px; padding:6px; }
+  #list .item {
+    display:block; width:100%; text-align:left; padding:9px 10px; border:0; border-radius:9px;
+    background:transparent; color:#D6D6DE; font-size:12px; cursor:pointer;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #list .item:hover { background:rgba(255,255,255,.08); }
+  #list .empty { padding:10px; font-size:12px; color:#6E6E78; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<div id="home">
+  <div class="brand">VETRA</div>
+  <input id="q" autocomplete="off" spellcheck="false" placeholder="搜索或输入网址">
+  <button id="homeMenu" title="设置">&#8942;</button>
+</div>
+
+<div id="viewer" class="hide">
+  <div id="top">
+    <button id="back" class="icon" title="后退">&#8249;</button>
+    <input id="addr" spellcheck="false" autocomplete="off">
+    <button id="menu" class="icon" title="菜单">&#8942;</button>
+  </div>
+  <div id="prog"></div>
+  <webview id="wv" src="about:blank" partition="persist:vetra"></webview>
+  <div id="err" class="hide">
+    <span>这个页面打不开</span>
+    <button id="retry">重试</button>
+  </div>
+</div>
+
+<div id="panel" class="hide">
+  <div class="card" id="card">
+    <img id="shot" alt="">
+    <div class="tint"></div>
+    <div class="sheen"></div>
+    <div class="body">
+      <div class="head">
+        <span class="tag">VETRA</span>
+        <button id="close" class="icon">&#215;</button>
+      </div>
+      <div class="rowlabel">液态玻璃 <b id="gv">70%</b></div>
+      <input id="glass" type="range" min="0" max="100" value="70">
+      <div class="grid">
+        <button data-sec="bookmarks">书签</button>
+        <button data-sec="history">历史</button>
+        <button data-sec="downloads">下载</button>
+      </div>
+      <div class="switches">
+        <label><input type="checkbox" id="incog"> 无痕</label>
+        <label><input type="checkbox" id="ad"> 去广告</label>
+      </div>
+      <div class="grid">
+        <button id="pback">&#8249; 后退</button>
+        <button id="preload">刷新</button>
+        <button id="phome">首页</button>
+      </div>
+      <div id="list" class="hide"></div>
+      <div class="grid hide" id="pageTools">
+        <button id="bm">收藏此页</button>
+        <button id="clr">清空历史</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="./ui.js"></script>
+</body>
+</html>

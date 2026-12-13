@@ -1,0 +1,12 @@
+{
+  "name": "vetra",
+  "productName": "Vetra",
+  "version": "1.2.0",
+  "description": "Vetra",
+  "main": "main.js",
+  "author": "Vetra",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron ."
+  }
+}
